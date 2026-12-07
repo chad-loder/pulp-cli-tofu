@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pulp-cli-tofu"
-version = "0.0.1.dev0"
+version = "0.0.1.dev"
 description = "Command line interface to talk to pulpcore's REST API. (Tofu plugin commands)"
 readme = "README.md"
 keywords = ["pulp", "pulp-cli", "opentofu", "terraform", "provider-registry", "module-registry"]
@@ -24,7 +24,7 @@ classifiers=[
 ]
 dependencies = [
   "pulp-cli>=0.41.1,<0.42",
-  "pulp-glue-tofu==0.0.1.dev0",
+  "pulp-glue-tofu==0.0.1.dev",
 ]
 
 [project.urls]
@@ -54,6 +54,11 @@ markers = [
   "help_page: tests that render help pages",
   "pulp_tofu: pulp_tofu tests",
 ]
+
+[tool.uv]
+exclude-newer = "168h"
+# The plugin must work with each pulp-cli release as soon as users can install it.
+exclude-newer-package = { pulp-cli = false, pulp-glue = false }
 
 [tool.uv.sources]
 # This section is managed by the cookiecutter templates.
@@ -88,7 +93,7 @@ namespaces = true
 
 [tool.bumpversion]
 # This section is managed by the cookiecutter templates.
-current_version = "0.0.1.dev0"
+current_version = "0.0.1.dev"
 commit = false
 tag = false
 parse = "(?P<major>\\d+)\\.(?P<minor>\\d+)\\.(?P<patch>\\d+)(\\.(?P<release>[a-z]+))?"

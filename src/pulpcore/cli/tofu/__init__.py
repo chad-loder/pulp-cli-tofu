@@ -15,7 +15,7 @@ from pulpcore.cli.tofu.token import token
 translation = get_translation(__package__)
 _ = translation.gettext
 
-__version__ = "0.0.1.dev0"
+__version__ = "0.0.1.dev"
 
 
 @pulp_group(name="tofu")
