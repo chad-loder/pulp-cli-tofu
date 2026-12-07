@@ -52,6 +52,7 @@ paralleltests = false
 markers = [
   "script: tests provided as shell scripts",
   "help_page: tests that render help pages",
+  "live: tests that need a running Pulp",
   "pulp_tofu: pulp_tofu tests",
 ]
 
