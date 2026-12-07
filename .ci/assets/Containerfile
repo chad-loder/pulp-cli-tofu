@@ -1,0 +1,4 @@
+# Pulp's image plus the pulp_tofu plugin, which the stock image does not include.
+ARG FROM_TAG=latest
+FROM ghcr.io/pulp/pulp:${FROM_TAG}
+RUN pip install --no-cache-dir "pulp-tofu @ git+https://github.com/chad-loder/pulp_tofu"

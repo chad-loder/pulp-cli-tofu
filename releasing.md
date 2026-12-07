@@ -1,20 +1,32 @@
-# Releasing (for internal use)
+# Releasing
 
-## Using Workflows
+Releases are tags on `main`, named like `0.1.0`. `pulp-cli-tofu` and `pulp-glue-tofu`
+share one version.
 
-### Create a new Y-Release Branch
+1. On a branch, write the changelog and set the version:
 
-  1. Trigger the "Create Release Branch" workflow on the "main" branch.
-  1. Watch for the "Bump Version" PR, verify that it deletes all the changes snippets present on the new release branch, approve and merge it.
+   ```sh
+   version=0.1.0
+   towncrier build --yes --version "$version"
+   bump-my-version bump --new-version "$version" --allow-dirty
+   ```
 
-### Release from a Release Branch
+2. Open a pull request and merge it once `CI green` passes.
+3. Tag the merge commit and push the tag:
 
-  1. Trigger the "pulp-cli Release" workflow on the corresponding release branch.
-  1. Lean back and see the magic happen.
-  1. Wait for the "pulp-cli Publish" workflow to succeed.
-  1. Verify that a new version appeared on PyPI.
-  1. Verify that the docs have been updated.
-  1. [only Y-releases] Announce the release at https://discourse.pulpproject.org/c/announcements/6.
-  1. Look for the "Update Changelog" PR, approve and merge it.
+   ```sh
+   git tag -a "$version" -m "Release $version"
+   git push origin "$version"
+   ```
 
-If some thing goes wrong look at `.ci/scripts/create_release_branch.sh` and `.ci/scripts/release.sh` and follow the intentions encoded there.
+   The Release workflow builds the tag, attests the sdists and wheels, and attaches them
+   to a GitHub release. It refuses a tag that is not on `main` or does not match the
+   version.
+4. Run `bump-my-version bump patch` on a branch and merge it, to return `main` to a
+   development version.
+
+To check a downloaded release file:
+
+```sh
+gh attestation verify pulp_cli_tofu-0.1.0-py3-none-any.whl --repo chad-loder/pulp-cli-tofu
+```

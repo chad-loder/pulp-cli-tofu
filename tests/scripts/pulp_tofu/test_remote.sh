@@ -16,7 +16,7 @@ expect_fail pulp tofu remote create --name "${ENTITIES_NAME}"
 
 expect_succ pulp tofu remote create --name "${ENTITIES_NAME}" --url "$TOFU_REGISTRY_URL" \
   --include "registry.opentofu.org/hashicorp/*" --metadata-ttl 600
-[[ "$(echo "$OUTPUT" | jq -r .policy)" == "streamed" ]]
+[[ "$(echo "$OUTPUT" | jq -r .policy)" == "on_demand" ]]
 [[ "$(echo "$OUTPUT" | jq -r '.includes[0]')" == "registry.opentofu.org/hashicorp/*" ]]
 
 expect_succ pulp tofu remote update --name "${ENTITIES_NAME}" --exclude "*/hashicorp/aws" \

@@ -1,0 +1,5 @@
+# Locked together with pyproject.toml's lint group.
+packaging
+pulp-cli
+yamllint
+zizmor

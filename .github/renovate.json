@@ -1,0 +1,63 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:best-practices"],
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "labels": ["security"],
+    "minimumReleaseAge": "7 days"
+  },
+  "platformCommit": "enabled",
+  "schedule": ["* 0-4 * * 1"],
+  "timezone": "Etc/UTC",
+  "internalChecksFilter": "strict",
+  "prConcurrentLimit": 3,
+  "minimumReleaseAge": "7 days",
+  "pip-compile": {
+    "managerFilePatterns": ["/^\\.github/requirements/.+\\.txt$/"]
+  },
+  "pip_requirements": {
+    "enabled": false
+  },
+  "customManagers": [
+    {
+      "description": "Values annotated with # renovate: datasource=<ds> depName=<name>",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/actions/.+\\.yml$/"],
+      "matchStrings": ["\"(?<currentValue>[^\"]+)\" # renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)"]
+    },
+    {
+      "description": "Pulp images the tests use",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
+      "matchStrings": ["image-tag: \"(?<currentValue>[0-9.]+)@(?<currentDigest>sha256:[a-f0-9]{64})\""],
+      "depNameTemplate": "ghcr.io/pulp/pulp",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "description": "actionlint image",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
+      "matchStrings": ["(?<depName>rhysd/actionlint):(?<currentValue>[0-9.]+)@(?<currentDigest>sha256:[a-f0-9]{64})"],
+      "datasourceTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "A person widens the pulp-cli range and picks the Pulp releases to test",
+      "matchPackageNames": ["pulp-cli", "pulp-glue", "ghcr.io/pulp/pulp"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "enabled": false
+    },
+    {
+      "description": "Release builds run these",
+      "matchFileNames": [".github/actions/**", ".github/requirements/build.*"],
+      "minimumReleaseAge": "14 days",
+      "labels": ["security"]
+    },
+    {
+      "description": "One PR for low-risk GitHub Actions updates",
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions"
+    }
+  ]
+}

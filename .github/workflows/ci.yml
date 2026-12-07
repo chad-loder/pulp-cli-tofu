@@ -1,0 +1,116 @@
+---
+name: "CI"
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  schedule:
+    # Catches breakage from new pulp-cli and pulp_tofu versions.
+    - cron: "47 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: "ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: "Lint and type check"
+    runs-on: "ubuntu-latest"
+    permissions:
+      contents: "read"
+    steps:
+      - uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: "$/.github/actions/setup-uv-pinned"
+      - name: "Install check tools"
+        run: |
+          uv venv .venv
+          uv pip install --no-build --require-hashes -r .github/requirements/dev.txt
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: "zizmor"
+        run: "zizmor --offline --persona pedantic .github"
+      - name: "actionlint"
+        run: |
+          docker run --rm --network none -v "$PWD:/repo:ro" -w /repo \
+            rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+      - name: "yamllint"
+        run: "yamllint -s -d '{extends: relaxed, rules: {line-length: disable}}' .github/workflows"
+      - name: "Code"
+        run: "make _lint"
+
+  build:
+    name: "Build packages"
+    runs-on: "ubuntu-latest"
+    permissions:
+      contents: "read"
+    steps:
+      - uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: "$/.github/actions/setup-uv-pinned"
+      - name: "Build sdists and wheels"
+        run: "uv build --all-packages --no-build --build-constraint .github/requirements/build.txt --require-hashes"
+      - uses: "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a" # v7.0.1
+        with:
+          name: "packages"
+          path: "dist/"
+          if-no-files-found: "error"
+          retention-days: 5
+
+  test:
+    name: "Test (${{ matrix.name }})"
+    needs: ["lint", "build"]
+    permissions:
+      contents: "read"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: "oldest pulp-cli, Pulp 3.118"
+            python-version: "3.10"
+            pulp-cli: "oldest"
+            image-tag: "3.118@sha256:b051ece99fe7e849485b47dc404c8c149d73424200bb9f8c3cb379aa6b0a8e09"
+            api-root: ""
+          - name: "newest pulp-cli, Pulp 3.125"
+            python-version: "3.14"
+            pulp-cli: "newest"
+            image-tag: "3.125@sha256:bab3e64e3d46ec53938fa0a1dc52675a0a0e2021b044a60a87fe0276ae872962"
+            api-root: "/relocated/djnd/"
+    uses: "$/.github/workflows/test.yml"
+    with:
+      python-version: "${{ matrix.python-version }}"
+      pulp-cli: "${{ matrix.pulp-cli }}"
+      image-tag: "${{ matrix.image-tag }}"
+      api-root: "${{ matrix.api-root }}"
+
+  # Pulp's unreleased code. Its failure does not fail the run.
+  test-prospective:
+    name: "Test (Pulp nightly, experimental)"
+    if: "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'"
+    needs: ["lint", "build"]
+    permissions:
+      contents: "read"
+    uses: "$/.github/workflows/test.yml"
+    with:
+      python-version: "3.14"
+      pulp-cli: "newest"
+      image-tag: "nightly"
+      experimental: true
+
+  ci-ok:
+    name: "CI green"
+    if: "always()"
+    needs: ["lint", "build", "test", "test-prospective"]
+    runs-on: "ubuntu-latest"
+    permissions: {}
+    steps:
+      - uses: "re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35" # v1.3.0
+        with:
+          allowed-failures: "test-prospective"
+          allowed-skips: "test-prospective"
+          jobs: "${{ toJSON(needs) }}"
