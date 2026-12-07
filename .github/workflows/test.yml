@@ -1,72 +1,71 @@
 ---
+# Runs the CLI tests against a Pulp container that has the pulp_tofu plugin.
 name: "Test"
 
 on:
   workflow_call:
+    inputs:
+      python-version:
+        type: "string"
+        required: true
+      pulp-cli:
+        description: "oldest or newest pulp-cli that pyproject.toml accepts"
+        type: "string"
+        required: true
+      image-tag:
+        description: "Tag of ghcr.io/pulp/pulp, with a digest unless experimental"
+        type: "string"
+        required: true
+      api-root:
+        description: "PULP_API_ROOT; empty for Pulp's default"
+        type: "string"
+        default: ""
+      experimental:
+        type: "boolean"
+        default: false
 
-defaults:
-  run:
-    working-directory: "pulp-cli-tofu"
-
-env:
-  COLORTERM: "yes"
-  TERM: "xterm-256color"
-  PYTEST_ADDOPTS: "--color=yes"
-  CONTAINER_RUNTIME: "docker"
+permissions: {}
 
 jobs:
   test:
-    runs-on: "ubuntu-24.04"
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - image_tag: "nightly"
-            pulp_api_root: "/relocated/djnd/"
-            python: "3.11"
-          - image_tag: "latest"
-            lower_bounds: true
-            python: "3.8"
+    name: "Test"
+    runs-on: "ubuntu-latest"
+    continue-on-error: "${{ inputs.experimental }}"
+    permissions:
+      contents: "read"
     steps:
-      - name: "Checkout"
-        uses: "actions/checkout@v6"
+      - uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" # v7.0.1
         with:
-          path: "pulp-cli-tofu"
-      - name: "Download wheels"
-        uses: "actions/download-artifact@v8"
+          persist-credentials: false
+      - uses: "$/.github/actions/setup-uv-pinned"
         with:
-          name: "pulp_cli_packages"
-      - name: "Set up Python"
-        uses: "actions/setup-python@v6"
+          python-version: "${{ inputs.python-version }}"
+      - uses: "actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c" # v8.0.1
         with:
-          python-version: "${{ matrix.python }}"
-          allow-prereleases: true
-      - name: "Install uv"
-        uses: "astral-sh/setup-uv@v7"
-        with:
-          enable-cache: true
-      - name: "Run tests"
+          name: "packages"
+          path: "dist/"
+      - name: "Install the packages"
         env:
-          CONTAINER_RUNTIME: "${{ matrix.container_runtime }}"
-          IMAGE_TAG: "${{ matrix.image_tag }}"
-          FROM_TAG: "${{ matrix.from_tag }}"
-          CONTAINER_FILE: "${{ matrix.container_file }}"
-          PULP_HTTPS: "${{ matrix.pulp_https }}"
-          PULP_OAUTH2: "${{ matrix.pulp_oauth2 }}"
-          PULP_API_ROOT: "${{ matrix.pulp_api_root }}"
-          PULP_DOMAIN_ENABLED: "${{ matrix.pulp_domain_enabled }}"
-          PULP_ENABLED_PLUGINS: "${{ matrix.pulp_enabled_plugins }}"
-          OAS_VERSION: "${{ matrix.oas_version }}"
+          PULP_CLI: "${{ inputs.pulp-cli }}"
         run: |
-          if [ "${{matrix.lower_bounds}}" ]
-          then
-            RESOLUTION=("--resolution" "lowest-direct")
-          elif [ "${{matrix.upper_bounds}}" ]
-          then
-            RESOLUTION=("--resolution" "highest")
-          else
-            RESOLUTION=()
-          fi
-
-          uv run "${RESOLUTION[@]}" --isolated --with dist/pulp_glue*.whl --with dist/pulp_cli*.whl --only-group test .ci/run_container.sh make _test
-...
+          uv venv .venv
+          uv pip install --no-build --require-hashes -r .github/requirements/dev.txt
+          case "$PULP_CLI" in
+            oldest)
+              uv pip install --no-build --no-deps --require-hashes -r .github/requirements/oldest.txt
+              uv pip install --no-build dist/*.whl
+              ;;
+            newest)
+              uv pip install --no-build --upgrade-package pulp-cli --upgrade-package pulp-glue dist/*.whl
+              ;;
+            *) exit 1 ;;
+          esac
+          uv pip list
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: "Run the tests"
+        env:
+          CONTAINER_RUNTIME: "docker"
+          CONTAINER_FILE: "Containerfile"
+          FROM_TAG: "${{ inputs.image-tag }}"
+          PULP_API_ROOT: "${{ inputs.api-root }}"
+        run: ".ci/run_container.sh make _test"
