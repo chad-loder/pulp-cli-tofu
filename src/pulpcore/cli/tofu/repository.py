@@ -124,6 +124,8 @@ def sync(
 
     With no --provider or --module, fetch what the remote's includes name.
     """
+    if latest is not None and not providers and not modules:
+        raise click.UsageError(_("--latest applies only with --provider or --module."))
     body: dict[str, t.Any] = {}
     for key, values in (("providers", providers), ("modules", modules)):
         if values:
