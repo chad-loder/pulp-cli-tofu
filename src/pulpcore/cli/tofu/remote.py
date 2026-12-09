@@ -38,13 +38,20 @@ tofu_remote_options = [
         "--include",
         "includes",
         multiple=True,
-        help=_("hostname/namespace/type glob a provider must match; repeatable."),
+        help=_(
+            "hostname/namespace/type glob a provider must match, optionally followed by "
+            "OpenTofu version constraints, e.g. 'registry.opentofu.org/hashicorp/aws ~> 6.0'; "
+            "repeatable."
+        ),
     ),
     click.option(
         "--exclude",
         "excludes",
         multiple=True,
-        help=_("hostname/namespace/type glob a provider must not match; repeatable."),
+        help=_(
+            "hostname/namespace/type glob a provider must not match; with version "
+            "constraints after it, only those versions are excluded; repeatable."
+        ),
     ),
     click.option(
         "--metadata-ttl",
@@ -61,6 +68,10 @@ tofu_remote_options = [
         "signing_keys",
         multiple=True,
         help=_("Fingerprint of a key trusted to sign providers; repeatable."),
+    ),
+    click.option(
+        "--keyring",
+        help=_("href of an OpenPGP keyring whose keys sign providers; '' clears it."),
     ),
 ]
 

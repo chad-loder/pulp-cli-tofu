@@ -26,6 +26,15 @@ expect_succ pulp tofu repository version show --repository "${ENTITIES_NAME}" --
 expect_succ pulp tofu content list --namespace hashicorp --version 3.2.4
 [[ "$(echo "$OUTPUT" | jq -r '.[0].provider_type')" == "null" ]]
 
+# With no --provider or --module, the remote's includes select what to sync.
+expect_fail pulp tofu repository sync --name "${ENTITIES_NAME}"
+expect_succ pulp tofu remote update --name "${ENTITIES_NAME}" --include "*/hashicorp/null = 3.2.3"
+expect_fail pulp tofu repository sync --name "${ENTITIES_NAME}" --latest 2
+expect_succ pulp tofu repository sync --name "${ENTITIES_NAME}" --platform linux_amd64
+expect_succ pulp tofu repository version show --repository "${ENTITIES_NAME}" --version 2
+expect_succ pulp tofu content list --namespace hashicorp --version 3.2.3
+[[ "$(echo "$OUTPUT" | jq -r '.[0].provider_type')" == "null" ]]
+
 expect_succ pulp tofu distribution create --name "${ENTITIES_NAME}" \
   --base-path "${ENTITIES_NAME}" --repository "${ENTITIES_NAME}"
 [[ "$(echo "$OUTPUT" | jq -r .base_url)" == http* ]]

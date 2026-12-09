@@ -56,6 +56,7 @@ class PulpTofuRemoteContext(PulpRemoteContext):
     HREF = "tofu_tofu_remote_href"
     ID_PREFIX = "remotes_tofu_tofu"
     NEEDS_PLUGINS = [PluginRequirement(PLUGIN)]
+    NULLABLES = PulpRemoteContext.NULLABLES | {"keyring"}
     PLUGIN = PLUGIN
     RESOURCE_TYPE = "tofu"
 
