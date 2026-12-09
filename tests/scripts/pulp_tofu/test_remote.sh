@@ -25,6 +25,18 @@ expect_succ pulp tofu remote show --name "${ENTITIES_NAME}"
 [[ "$(echo "$OUTPUT" | jq -r '.excludes[0]')" == "*/hashicorp/aws" ]]
 [[ "$(echo "$OUTPUT" | jq -r .require_signatures)" == "true" ]]
 
+expect_succ pulp tofu remote update --name "${ENTITIES_NAME}" \
+  --include "registry.opentofu.org/hashicorp/aws ~> 6.0" --exclude "*/hashicorp/aws 6.3.0"
+[[ "$(echo "$OUTPUT" | jq -r '.includes[0]')" == "registry.opentofu.org/hashicorp/aws ~> 6.0" ]]
+expect_fail pulp tofu remote update --name "${ENTITIES_NAME}" \
+  --include "registry.opentofu.org/hashicorp/aws ~> v6"
+
+expect_fail pulp tofu remote update --name "${ENTITIES_NAME}" \
+  --keyring "/pulp/api/v3/repositories/core/openpgp_keyring/00000000-0000-0000-0000-000000000000/"
+expect_succ pulp tofu remote update --name "${ENTITIES_NAME}" --keyring ""
+expect_succ pulp tofu remote show --name "${ENTITIES_NAME}"
+[[ "$(echo "$OUTPUT" | jq -r .keyring)" == "null" ]]
+
 expect_succ pulp tofu remote list --limit 1000
 [[ "$(echo "$OUTPUT" | jq --arg n "${ENTITIES_NAME}" '[.[] | select(.name == $n)] | length')" == "1" ]]
 

@@ -120,9 +120,10 @@ def sync(
     platforms: tuple[str, ...],
     mirror: bool | None,
 ) -> None:
-    """Fetch the selected providers and modules from the remote."""
-    if not providers and not modules:
-        raise click.UsageError(_("Select at least one --provider or --module."))
+    """Fetch the selected providers and modules from the remote.
+
+    With no --provider or --module, fetch what the remote's includes name.
+    """
     body: dict[str, t.Any] = {}
     for key, values in (("providers", providers), ("modules", modules)):
         if values:
