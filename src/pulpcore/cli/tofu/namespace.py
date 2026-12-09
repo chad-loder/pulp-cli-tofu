@@ -59,6 +59,11 @@ namespace_options = [
         "--signing-service",
         help=_("href of a tofu signing service that signs unsigned releases."),
     ),
+    click.option(
+        "--require-signatures/--no-require-signatures",
+        default=None,
+        help=_("Refuse unsigned releases when there is no signing service."),
+    ),
 ]
 
 namespace.add_command(list_command(decorators=[name_option]))
